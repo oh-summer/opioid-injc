@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="持続注射処方">
 <link rel="icon" href="data:,">
+<link rel="manifest" href="./manifest.json">
 <title>医療用麻薬・鎮静薬 持続注射 処方提示ツール v4</title>
 <style>
   *{box-sizing:border-box}
@@ -1031,6 +1032,14 @@ renderDaysButtons("rotDaysBtns", rot.days, function(d){
 syncToggles();
 update();
 updateRotation();
+ /* ===== PWA Service Worker 登録 ===== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (err) {
+      console.log("SW registration failed:", err);
+    });
+  });
+}
 </script>
 </body>
 </html>
