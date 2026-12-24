@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1565c0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="持続注射処方">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:,">
+<title>医療用麻薬・鎮静薬 持続注射 処方提示ツール v5</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#eef3f8; --card:#ffffff; --ink:#17283b; --muted:#5b6f84;
+    --line:#d5e0ec; --blue:#1565c0; --blue-dark:#0d4c94; --blue-soft:#e3eefb;
+    --purple:#5e35b1; --purple-dark:#4527a0; --purple-soft:#ede7f6;
+    --amber-bg:#fff6e0; --amber-line:#e3b93e; --amber-ink:#6d5200;
+    --red-bg:#fdecec; --red-line:#d9534f; --red-ink:#7c1d1a;
+    --green-bg:#e8f6ec; --green-ink:#14532d;
+  }
+  html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+    line-height:1.55; font-size:16px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),16px);
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:14px 14px 108px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px}
+  .topbar p{margin:0;color:var(--muted);font-size:.9rem}
+  .download{
+    flex:0 0 auto;min-height:44px;padding:9px 14px;border:1.5px solid var(--blue);
+    background:#fff;color:var(--blue-dark);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;
+    -webkit-appearance:none;
+  }
+  .download:active{background:var(--blue-soft)}
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
+  .card h2{font-size:1.05rem;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--blue-soft)}
+  .card h3{font-size:.95rem;margin:18px 0 8px}
+  .field{margin-bottom:16px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .label{display:block;font-weight:700;font-size:.92rem;margin-bottom:7px}
+  .label .sub{font-weight:400;color:var(--muted);font-size:.82rem;margin-left:6px}
+  .btnrow{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{
+    min-height:44px;min-width:44px;padding:9px 13px;border:1.5px solid var(--line);
+    background:#fff;color:var(--ink);border-radius:10px;font:inherit;cursor:pointer;
+    font-variant-numeric:tabular-nums;-webkit-appearance:none;text-align:center;
+  }
+  .btn small{display:block;font-size:.72rem;color:var(--muted);line-height:1.3}
+  .btn[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+  .btn[aria-pressed="true"] small{color:#cfe3f8}
+  .btn.sedative[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
+  .btn.sedative[aria-pressed="true"] small{color:#e1d5f7}
+  .btn:disabled{opacity:.45;cursor:default}
+  .customrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .numwrap{display:none;align-items:center;gap:6px}
+  .numwrap.show{display:inline-flex}
+  .dtrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  input[type="number"],input[type="time"],input[type="date"]{
+    min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;
+    font:inherit;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink);
+    width:110px;max-width:100%;-webkit-appearance:none;
+  }
+  input[type="time"]{width:130px}
+  input[type="date"]{width:168px}
+  input:focus-visible,.btn:focus-visible,.download:focus-visible,textarea:focus-visible{
+    outline:3px solid #90caf9;outline-offset:1px;
+  }
+  .unit{color:var(--muted);font-size:.9rem}
+  .result-main{
+    background:var(--blue-soft);border:1.5px solid var(--blue);border-radius:12px;
+    padding:14px;font-size:1.12rem;font-weight:700;line-height:1.7;word-break:break-word;
+  }
+  .result-main .big{font-size:1.28rem;color:var(--blue-dark)}
+  .result-main.sedative{background:var(--purple-soft);border-color:var(--purple)}
+  .result-main.sedative .big{color:var(--purple-dark)}
+  dl.details{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:14px 0 0;font-size:.95rem}
+  dl.details dt{color:var(--muted)}
+  dl.details dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;word-break:break-word}
+  .warn,.alert,.ok{
+    border-radius:10px;padding:10px 12px;margin-top:12px;font-size:.92rem;font-weight:600;
+  }
+  .warn{background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber-ink)}
+  .alert{background:var(--red-bg);border:1px solid var(--red-line);color:var(--red-ink)}
+  .ok{background:var(--green-bg);color:var(--green-ink)}
+  .doseup-box{background:#f4f8fd;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+  .doseup-box p{margin:0 0 4px;font-variant-numeric:tabular-nums}
+  .doseup-box p:last-child{margin-bottom:0}
+  textarea{
+    width:100%;min-height:84px;padding:10px;border:1.5px solid var(--line);border-radius:10px;
+    font:inherit;font-size:.95rem;background:#fbfdff;color:var(--ink);resize:vertical;
+    -webkit-appearance:none;
+  }
+  .copybtn{
+    min-height:44px;margin-top:8px;padding:9px 18px;border:none;border-radius:10px;
+    background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer;
+    -webkit-appearance:none;
+  }
+  .copybtn:active{background:var(--blue-dark)}
+  .copymsg{margin-left:10px;font-size:.9rem;color:var(--green-ink);font-weight:600}
+  table.conv{width:100%;border-collapse:collapse;font-size:.95rem}
+  table.conv th,table.conv td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+  table.conv td:last-child,table.conv th:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .rot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .rot-grid .field{margin-bottom:0}
+  .rot-grid input[type="number"]{width:100%}
+  .notes{font-size:.88rem;color:var(--muted)}
+  .notes p{margin:0 0 8px}
+  .notes p:last-child{margin-bottom:0}
+  .notes strong{color:var(--ink)}
+  .sticky-summary{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;
+    background:var(--blue-dark);color:#fff;padding:10px 14px;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    font-weight:700;font-size:.9rem;line-height:1.45;cursor:pointer;border:none;width:100%;
+    text-align:left;font-family:inherit;-webkit-appearance:none;
+  }
+  .sticky-summary.sedative{background:var(--purple-dark)}
+  @media (max-width:820px){
+    .grid{grid-template-columns:minmax(0,1fr)}
+    .sticky-summary{display:block}
+    .result-main{font-size:1.04rem}
+  }
+  @media (max-width:430px){
+    .wrap{padding:10px 10px 124px}
+    .card{padding:13px}
+    .btn{padding:9px 10px}
+    .topbar{align-items:flex-start;flex-direction:column}
+    dl.details{gap:5px 10px;font-size:.92rem}
+  }
+  @media print{
+    body{background:#fff}
+    .download,.copybtn,.sticky-summary{display:none}
+    .wrap{padding-bottom:0}
+    .card{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <p>オピオイド・ミダゾラムのアンプル規格・1日量・容器・流量を選ぶと、配合を一括で提示します。</p>
+    <button type="button" class="download" id="downloadBtn">単一HTMLファイルを保存</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <section class="card" aria-label="処方条件">
+        <h2>処方条件</h2>
+
+        <div class="field">
+          <span class="label">薬剤<span class="sub">オピオイド4剤＋ミダゾラム（鎮静）</span></span>
+          <div class="btnrow" id="drugBtns"></div>
+        </div>
+
+        <div class="field">
+          <span class="label">アンプル規格<span class="sub">採用規格を選択</span></span>
+          <div class="btnrow" id="specBtns"></div>
+        </div>
+
+        <div class="field">
+          <span class="label">1日量<span class="sub" id="stepSubLabel">段階から選択（増量分も含む）</span></span>
+          <div class="btnrow" id="stepBtns"></div>
+          <div class="customrow">
+            <button type="button" class="btn" id="customDoseToggle" aria-pressed="false">カスタム1日量</button>
+            <span class="numwrap" id="customDoseWrap">
+              <input type="number" id="customDoseInput" value="25" min="0" step="any" inputmode="decimal" aria-label="カスタム1日量（mg/日）">
+              <span class="unit">mg/日</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">容器</span>
+          <div class="btnrow" id="containerBtns">
+            <button type="button" class="btn" data-container="syringe" aria-pressed="true">シリンジ20/25<small>24mlまで・1日</small></button>
+            <button type="button" class="btn" data-container="syringe50" aria-pressed="false">シリンジ50<small>48mlまで・2日想定</small></button>
+            <button type="button" class="btn" data-container="pca" aria-pressed="false">PCA<small>200mlまで</small></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">カスタム充填量<span class="sub">指定しない場合は自動計算</span></span>
+          <div class="customrow" style="margin-top:0">
+            <button type="button" class="btn" id="customFillToggle" aria-pressed="false">カスタム充填量</button>
+            <span class="numwrap" id="customFillWrap">
+              <input type="number" id="customFillInput" value="100" min="0" step="any" inputmode="decimal" aria-label="カスタム充填量（ml）">
+              <span class="unit">ml</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="field" id="syringeModeField">
+          <span class="label">シリンジ配合の優先度<span class="sub">調製しやすさ vs 1日量厳密</span></span>
+          <div class="btnrow" id="syringeModeBtns">
+            <button type="button" class="btn" data-mode="exact" aria-pressed="true">1日量厳密<small>目標値と完全一致</small></button>
+            <button type="button" class="btn" data-mode="step05" aria-pressed="false">0.5ml刻み優先<small>±5%以内で丸め</small></button>
+            <button type="button" class="btn" data-mode="step1" aria-pressed="false">1ml刻み優先<small>±5%以内で丸め</small></button>
+          </div>
+        </div>
+
+        <div class="field" id="daysField" hidden>
+          <span class="label">持たせたい日数<span class="sub">ボーラス1ml×1日4回想定で充填量を逆算</span></span>
+          <div class="btnrow" id="daysBtns"></div>
+        </div>
+
+        <div class="field">
+          <span class="label">流量</span>
+          <div class="btnrow" id="flowBtns">
+            <button type="button" class="btn" data-flow="0.5" aria-pressed="false">0.5 ml/時<small>皮下</small></button>
+            <button type="button" class="btn" data-flow="1" aria-pressed="true">1.0 ml/時<small>皮下・静注</small></button>
+            <button type="button" class="btn" data-flow="2" aria-pressed="false">2.0 ml/時<small>静注</small></button>
+          </div>
+          <div class="customrow">
+            <button type="button" class="btn" id="customFlowToggle" aria-pressed="false">カスタム流量</button>
+            <span class="numwrap" id="customFlowWrap">
+              <input type="number" id="customFlowInput" value="0.8" min="0" step="any" inputmode="decimal" aria-label="カスタム流量（ml/時）">
+              <span class="unit">ml/時</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">流量upによる dose up<span class="sub">濃度はそのまま流量を上げる場合</span></span>
+          <div class="btnrow" id="doseUpBtns">
+            <button type="button" class="btn" data-up="1" aria-pressed="true">なし</button>
+            <button type="button" class="btn" data-up="1.2" aria-pressed="false">×1.2<small>慎重</small></button>
+            <button type="button" class="btn" data-up="1.3" aria-pressed="false">×1.3<small>標準</small></button>
+            <button type="button" class="btn" data-up="1.5" aria-pressed="false">×1.5<small>強め</small></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">開始日時<span class="sub">交換予定日の曜日・日付を自動計算</span></span>
+          <div class="dtrow">
+            <input type="date" id="startDate" aria-label="開始日">
+            <input type="time" id="startTime" value="10:00" aria-label="開始時刻">
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="オピオイド乗り換え">
+        <h2>オピオイド乗り換え（逆引き）</h2>
+
+        <div class="field">
+          <span class="label">現在のオピオイド</span>
+          <div class="btnrow" id="rotFromBtns"></div>
+        </div>
+
+        <div class="field">
+          <span class="label">現在のアンプル規格</span>
+          <div class="btnrow" id="rotFromSpecBtns"></div>
+        </div>
+
+        <div class="rot-grid">
+          <div class="field">
+            <label class="label" for="rotAmps">アンプル数</label>
+            <input type="number" id="rotAmps" value="2" min="0" step="any" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label class="label" for="rotSaline">生食（ml）</label>
+            <input type="number" id="rotSaline" value="22" min="0" step="any" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label class="label" for="rotFlow">流量（ml/時）</label>
+            <input type="number" id="rotFlow" value="1" min="0" step="any" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label class="label" for="rotRescueCount">昨日のレスキュー回数</label>
+            <input type="number" id="rotRescueCount" value="0" min="0" step="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <span class="label">レスキュー1回量の計算</span>
+          <div class="customrow" style="margin-top:0">
+            <button type="button" class="btn" id="rotRescueDirectToggle" aria-pressed="false">1回量を直接入力（mg）</button>
+            <span class="numwrap" id="rotRescueDirectWrap">
+              <input type="number" id="rotRescueDose" value="3" min="0" step="any" inputmode="decimal" aria-label="レスキュー1回量（mg）">
+              <span class="unit">mg/回</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:16px">
+          <span class="label">変更先のオピオイド</span>
+          <div class="btnrow" id="rotToBtns"></div>
+        </div>
+
+        <div class="field">
+          <span class="label">変更先のアンプル規格</span>
+          <div class="btnrow" id="rotToSpecBtns"></div>
+        </div>
+
+        <div class="field">
+          <span class="label">変更先の容器</span>
+          <div class="btnrow" id="rotContainerBtns">
+            <button type="button" class="btn" data-rot-container="syringe" aria-pressed="true">シリンジ20/25<small>24mlまで</small></button>
+            <button type="button" class="btn" data-rot-container="syringe50" aria-pressed="false">シリンジ50<small>48mlまで</small></button>
+            <button type="button" class="btn" data-rot-container="pca" aria-pressed="false">PCA<small>200mlまで</small></button>
+          </div>
+        </div>
+
+        <div class="field" id="rotSyringeModeField">
+          <span class="label">変更先シリンジ配合の優先度</span>
+          <div class="btnrow" id="rotSyringeModeBtns">
+            <button type="button" class="btn" data-rot-mode="exact" aria-pressed="true">1日量厳密</button>
+            <button type="button" class="btn" data-rot-mode="step05" aria-pressed="false">0.5ml刻み優先</button>
+            <button type="button" class="btn" data-rot-mode="step1" aria-pressed="false">1ml刻み優先</button>
+          </div>
+        </div>
+
+        <div class="field" id="rotDaysField" hidden>
+          <span class="label">PCAで持たせたい日数<span class="sub">ボーラス1ml×1日4回想定</span></span>
+          <div class="btnrow" id="rotDaysBtns"></div>
+        </div>
+
+        <div class="field">
+          <span class="label">減量幅<span class="sub">不完全交差耐性への配慮</span></span>
+          <div class="btnrow" id="rotReduceBtns">
+            <button type="button" class="btn" data-reduce="0" aria-pressed="false">減量なし</button>
+            <button type="button" class="btn" data-reduce="0.25" aria-pressed="true">25%減量</button>
+            <button type="button" class="btn" data-reduce="0.5" aria-pressed="false">50%減量</button>
+          </div>
+        </div>
+
+        <div id="rotResult"></div>
+
+        <h3>乗り換え用1行文</h3>
+        <textarea id="rotOneLine" readonly aria-label="乗り換え用電子カルテ貼り付け1行文"></textarea>
+        <div>
+          <button type="button" class="copybtn" id="rotCopyBtn">コピーする</button>
+          <span class="copymsg" id="rotCopyMsg" role="status"></span>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card" id="resultCard" aria-label="処方提示">
+        <h2>処方提示</h2>
+        <div id="result"></div>
+
+        <h3>電子カルテ貼り付け用1行文</h3>
+        <textarea id="oneLine" readonly aria-label="電子カルテ貼り付け用1行文"></textarea>
+        <div>
+          <button type="button" class="copybtn" id="copyBtn">コピーする</button>
+          <span class="copymsg" id="copyMsg" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card" id="convCard" aria-label="他剤換算">
+        <h2>他剤換算（等力価の実1日量）</h2>
+        <div id="conversion"></div>
+      </section>
+
+      <section class="card notes" aria-label="注記">
+        <h2>注記</h2>
+        <p><strong>アンプル規格：</strong>モルヒネ（10mg/1ml・50mg/5ml・200mg/5ml）、オキシコドン（10mg/1ml・50mg/5ml）、ヒドロモルフォン（2mg/1ml・20mg/2ml）、フェンタニル（0.1mg/2ml・0.25mg/5ml・0.5mg/10ml）、ミダゾラム（10mg/2ml）。</p>
+        <p><strong>実投与量の統一：</strong>PCA・カスタム充填およびシリンジ端数優先モードでは、アンプル数・充填量を確定した後の<strong>実濃度（総mg ÷ 全量ml）</strong>から、実1日量・実時間量・ボーラス量・1行文を算出しています。</p>
+        <p><strong>換算基準：</strong>注射モルヒネ10mg＝注射オキシコドン10mg＝注射ヒドロモルフォン2mg＝フェンタニル0.3mg。ミダゾラムは鎮静薬のため等力価換算はありません。</p>
+        <p>本ツールは医師の処方入力を援助する参考表示であり、最終確認は処方者が行ってください。</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<button type="button" class="sticky-summary" id="stickySummary" aria-label="処方提示へ移動"></button>
+
+<script>
+"use strict";
+
+/* ===== 薬剤データ（複数アンプル規格対応） ===== */
+var DRUGS = {
+  morphine: {
+    name:"モルヒネ", type:"opioid", eq:1,
+    steps:[10,15,20,30,40,60,80,100,120],
+    specs:[
+      { label:"10mg/1ml",  ampMg:10,  ampMl:1 },
+      { label:"50mg/5ml",  ampMg:50,  ampMl:5 },
+      { label:"200mg/5ml", ampMg:200, ampMl:5 }
+    ]
+  },
+  oxycodone: {
+    name:"オキシコドン", type:"opioid", eq:1,
+    steps:[10,15,20,30,40,60,80,100,120],
+    specs:[
+      { label:"10mg/1ml", ampMg:10, ampMl:1 },
+      { label:"50mg/5ml", ampMg:50, ampMl:5 }
+    ]
+  },
+  hydromorphone: {
+    name:"ヒドロモルフォン", type:"opioid", eq:0.2,
+    steps:[2,3,4,6,8,12,16,20,24],
+    specs:[
+      { label:"2mg/1ml",  ampMg:2,  ampMl:1 },
+      { label:"20mg/2ml", ampMg:20, ampMl:2 }
+    ]
+  },
+  fentanyl: {
+    name:"フェンタニル", type:"opioid", eq:0.03,
+    steps:[0.3,0.45,0.6,0.9,1.2,1.8,2.4,3,3.6],
+    specs:[
+      { label:"0.1mg/2ml",  ampMg:0.1,  ampMl:2 },
+      { label:"0.25mg/5ml", ampMg:0.25, ampMl:5 },
+      { label:"0.5mg/10ml", ampMg:0.5,  ampMl:10 }
+    ]
+  },
+  midazolam: {
+    name:"ミダゾラム", type:"sedative", eq:null,
+    steps:[10,15,20,30,40,60,80,100,120],
+    specs:[
+      { label:"10mg/2ml", ampMg:10, ampMl:2 }
+    ]
+  }
+};
+var ALL_DRUG_KEYS = ["morphine","oxycodone","hydromorphone","fentanyl","midazolam"];
+var OPIOID_KEYS = ["morphine","oxycodone","hydromorphone","fentanyl"];
+var DOW = ["日","月","火","水","木","金","土"];
+
+/* ===== 状態 ===== */
+var state = {
+  drug:"morphine", specIndex:0, stepIndex:2, customDose:false,
+  container:"syringe", syringeMode:"exact",
+  flow:1, customFlow:false,
+  days:3, customFill:false, doseUp:1
+};
+var rot = {
+  from:"morphine", fromSpecIndex:0,
+  to:"oxycodone", toSpecIndex:0,
+  container:"syringe", syringeMode:"exact", days:3,
+  reduce:0.25, directRescue:false
+};
+
+function getSpec(drugKey, idx){
+  var specs = DRUGS[drugKey].specs;
+  if(idx < 0 || idx >= specs.length) return specs[0];
+  return specs[idx];
+}
+
+/* ===== 数値整形 ===== */
+function fmt(n){
+  if(!isFinite(n)) return "—";
+  var s = (Math.round(n*100)/100).toFixed(2);
+  if(s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s === "-0" ? "0" : s;
+}
+function fmtSmall(n){
+  if(!isFinite(n)) return "—";
+  if(Math.abs(n) >= 0.1 || n === 0) return fmt(n);
+  var s = (Math.round(n*10000)/10000).toFixed(4);
+  if(s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s;
+}
+function num(id){
+  var v = parseFloat(document.getElementById(id).value);
+  return isFinite(v) ? v : NaN;
+}
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function todayStr(){
+  var d = new Date();
+  var mm = d.getMonth() + 1, dd = d.getDate();
+  return d.getFullYear() + "-" + (mm < 10 ? "0" : "") + mm + "-" + (dd < 10 ? "0" : "") + dd;
+}
+
+/* ===== シリンジ配合の探索 ===== */
+function fracPenalty(x){
+  var f = x - Math.floor(x);
+  if(f < 1e-9 || f > 1 - 1e-9) return 0;
+  if(Math.abs(f - 0.5) < 1e-9) return 0.3;
+  return Math.min(f, 1 - f);
+}
+function syringeConfig(containerKey){
+  if(containerKey === "syringe50"){
+    return { minVol:20, maxVol:48, targetHours:48, maxAmps:600, label:"48ml" };
+  }
+  return { minVol:8, maxVol:24, targetHours:24, maxAmps:300, label:"24ml" };
+}
+function searchSyringe(spec, daily, flow, containerKey, mode){
+  var cfg = syringeConfig(containerKey);
+  var targetConc = daily / (flow * 24);
+  var best = null;
+
+  if(mode === "exact" || !mode){
+    for(var amps = 1; amps <= cfg.maxAmps; amps++){
+      var totalMg = amps * spec.ampMg;
+      var total = totalMg / targetConc;
+      var drugVol = amps * spec.ampMl;
+      var saline = total - drugVol;
+      if(total < cfg.minVol - 1e-9 || total > cfg.maxVol + 1e-9 || saline < -1e-9) continue;
+      var duration = total / flow;
+      var score = Math.abs(duration - cfg.targetHours) * 2 + fracPenalty(saline) * 3 + fracPenalty(total) * 2;
+      if(!best || score < best.score - 1e-12){
+        best = {
+          amps:amps, totalMg:totalMg, drugVol:drugVol, saline:Math.max(0,saline),
+          total:total, duration:duration, conc:targetConc, actualDaily:daily,
+          errPct:0, score:score
+        };
+      }
+    }
+    return best;
+  }
+
+  var step = mode === "step1" ? 1 : 0.5;
+  var minT = Math.ceil((cfg.minVol - 1e-9) / step) * step;
+  var maxT = Math.floor((cfg.maxVol + 1e-9) / step) * step;
+  for(var total = minT; total <= maxT + 1e-9; total += step){
+    var idealAmps = (targetConc * total) / spec.ampMg;
+    var candAmps = [Math.max(1, Math.floor(idealAmps)), Math.max(1, Math.ceil(idealAmps))];
+    for(var c = 0; c < candAmps.length; c++){
+      var a = candAmps[c];
+      if(a > cfg.maxAmps) continue;
+      var dVol = a * spec.ampMl;
+      var sal = total - dVol;
+      if(sal < -1e-9) continue;
+      var tMg = a * spec.ampMg;
+      var aConc = tMg / total;
+      var aDaily = aConc * flow * 24;
+      var errPct = (aDaily - daily) / daily * 100;
+      if(Math.abs(errPct) > 5 + 1e-9) continue;
+      var dur = total / flow;
+      var sc = Math.abs(errPct) * 6 + Math.abs(dur - cfg.targetHours) * 1.2 + fracPenalty(sal) * 1.5;
+      if(!best || sc < best.score - 1e-12){
+        best = {
+          amps:a, totalMg:tMg, drugVol:dVol, saline:Math.max(0,sal),
+          total:total, duration:dur, conc:aConc, actualDaily:aDaily,
+          errPct:errPct, score:sc
+        };
+      }
+    }
+  }
+  return best;
+}
+
+/* ===== PCA計算共通 ===== */
+function buildPcaPlan(spec, targetDaily, flow, days){
+  var warnings = [];
+  var targetConc = targetDaily / (flow * 24);
+  var need = (flow * 24 + 4) * days;
+  var candidates = [50,100,150,200];
+  var fill = null;
+  for(var i = 0; i < candidates.length; i++){
+    if(candidates[i] >= need - 1e-9){ fill = candidates[i]; break; }
+  }
+  if(fill === null){
+    fill = 200;
+    warnings.push("必要量 約" + fmt(need) + "ml がPCA容量200mlを超えます。200mlで計算しています。日数を短くするか流量を見直してください。");
+  }
+  var needMg = targetConc * fill;
+  var amps = Math.max(1, Math.ceil(needMg / spec.ampMg - 1e-9));
+  var drugVol = amps * spec.ampMl;
+  var saline = fill - drugVol;
+  if(saline < 0){
+    warnings.push("薬液量 " + fmt(drugVol) + "ml が充填量 " + fmt(fill) + "ml を超え、生食が入りません。アンプル規格・充填量・流量を見直してください。");
+  }
+  var actualConc = (amps * spec.ampMg) / fill;
+  var actualDaily = actualConc * flow * 24;
+  var errPct = targetDaily > 0 ? (actualDaily - targetDaily) / targetDaily * 100 : 0;
+  return {
+    amps:amps, totalMg:amps * spec.ampMg, drugVol:drugVol,
+    saline:saline, total:fill, duration:fill / flow,
+    conc:actualConc, actualDaily:actualDaily, errPct:errPct,
+    fillNote: days + "日分（必要量 約" + fmt(need) + "ml）",
+    warnings: warnings
+  };
+}
+
+/* ===== 日時・曜日計算（iOS Safari完全互換） ===== */
+function emptyDateTime(dateStr, timeStr, durationHours){
+  var dp = (dateStr || todayStr()).split("-");
+  var tp = (timeStr || "10:00").split(":");
+  var dt = new Date(
+    parseInt(dp[0],10) || 2026,
+    (parseInt(dp[1],10) || 1) - 1,
+    parseInt(dp[2],10) || 1,
+    parseInt(tp[0],10) || 0,
+    parseInt(tp[1],10) || 0,
+    0, 0
+  );
+  dt.setMinutes(dt.getMinutes() + Math.floor(durationHours * 60));
+  var m = dt.getMonth() + 1;
+  var d = dt.getDate();
+  var hh = dt.getHours();
+  var mm = dt.getMinutes();
+  var hhmm = (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+  var dow = DOW[dt.getDay()];
+  return {
+    hour: hh,
+    label: m + "/" + d + "（" + dow + "）" + hhmm,
+    short: hhmm
+  };
+}
+
+/* ===== ボタン生成・選択状態 ===== */
+function makeDrugButtons(containerId, keys, currentKey, onPick){
+  var box = document.getElementById(containerId);
+  box.innerHTML = "";
+  keys.forEach(function(key){
+    var d = DRUGS[key];
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn" + (d.type === "sedative" ? " sedative" : "");
+    b.innerHTML = esc(d.name) + (d.type === "sedative" ? "<small>鎮静</small>" : "");
+    b.setAttribute("aria-pressed", key === currentKey ? "true" : "false");
+    b.addEventListener("click", function(){ onPick(key); });
+    box.appendChild(b);
+  });
+}
+function makeSpecButtons(containerId, drugKey, currentIdx, onPick){
+  var box = document.getElementById(containerId);
+  var drug = DRUGS[drugKey];
+  box.innerHTML = "";
+  drug.specs.forEach(function(sp, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn" + (drug.type === "sedative" ? " sedative" : "");
+    b.textContent = sp.label;
+    b.setAttribute("aria-pressed", i === currentIdx ? "true" : "false");
+    b.addEventListener("click", function(){ onPick(i); });
+    box.appendChild(b);
+  });
+}
+function markPressed(containerId, attr, value){
+  var btns = document.querySelectorAll("#" + containerId + " .btn");
+  btns.forEach(function(b){
+    b.setAttribute("aria-pressed", b.getAttribute(attr) === String(value) ? "true" : "false");
+  });
+}
+function renderStepButtons(){
+  var box = document.getElementById("stepBtns");
+  var drug = DRUGS[state.drug];
+  box.innerHTML = "";
+  drug.steps.forEach(function(step, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn" + (drug.type === "sedative" ? " sedative" : "");
+    if(drug.type === "sedative"){
+      b.innerHTML = fmt(step) + " mg/日<small>" + fmtSmall(step / 24) + " mg/時</small>";
+    } else {
+      b.textContent = fmt(step) + " mg/日";
+    }
+    b.setAttribute("aria-pressed", (!state.customDose && i === state.stepIndex) ? "true" : "false");
+    b.addEventListener("click", function(){
+      state.stepIndex = i;
+      state
